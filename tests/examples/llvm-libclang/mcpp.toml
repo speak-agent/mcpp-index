@@ -26,3 +26,5 @@ kind = "lib"
 
 [target.'cfg(any(os = "linux", os = "macos"))'.targets.clang_check_plugin]
 kind = "shared"
+
+# touched to select this member in the fork test of the macOS xlings change
