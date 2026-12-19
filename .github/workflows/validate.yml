@@ -1857,17 +1857,23 @@ jobs:
       # whose curl entry carries the Wayback mirror fallback.
       #
       # The xlings that `xlings self update` leaves in the registry is not what
-      # mcpp is given. From 2026.12.18.1 xlings is the entry of an openkal
-      # bundle: it finds its image in the home it is run against or in an
-      # installed xlings home, and stops with `no xlings image found` (exit 127)
-      # where there is neither. The sandbox mcpp creates for a template check or
-      # a build holds no image, and a runner has no installed xlings, so
-      # `xlings self init` and the ninja install of every new sandbox failed.
+      # mcpp is given. Since 2026.12.17.1 the xlings of a home is the entry of
+      # an openkal bundle (mcpp-community/mcpp#1102): it finds its image in the
+      # home it is run against or, from 2026.12.18.1, in an installed xlings
+      # home, and stops with `no xlings image found` (exit 127) where there is
+      # neither. The sandbox mcpp creates for a template check or a build holds
+      # no image, and a runner has no installed xlings, so `xlings self init`
+      # and the ninja install of every new sandbox failed.
       # openxlings/setup-xlings installs xlings whole, and its path is what
       # mcpp takes as MCPP_VENDORED_XLINGS.
+      #
+      # macOS takes the same xlings for the other reason in the first paragraph:
+      # the bundled 2026.12.5.3 falls back to the xim index from before
+      # 2026.12.18.1, which has no macOS build of llvm-dev
+      # (mcpplibs/mcpp-index#1072).
       - name: Install xlings 2026.12.18.1 whole
         id: xlings
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' || runner.os == 'macOS'
         uses: openxlings/setup-xlings@v1
         with:
           version: 2026.12.18.1
@@ -1884,6 +1890,14 @@ jobs:
           xlings self update
           xlings update
           xlings install xim:curl@8.21.0 -g -y --no-declare
+          echo "MCPP_VENDORED_XLINGS=$WHOLE_XLINGS" >> "$GITHUB_ENV"
+      - name: Refresh the registry's index with the whole xlings and give mcpp that xlings
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          WHOLE_XLINGS: ${{ steps.xlings.outputs.path }}
+        run: |
+          XLINGS_HOME="$MCPP_HOME/registry" "$WHOLE_XLINGS" update
           echo "MCPP_VENDORED_XLINGS=$WHOLE_XLINGS" >> "$GITHUB_ENV"
 
       - name: Namespace view preparation regression
